@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fotoCapaJpeg, linkProduto, textoAnuncio } from '../lib/anuncio'
+import { fotoCapaJpeg, textoAnuncio } from '../lib/anuncio'
+import { linkProduto } from '../lib/format'
 
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); return true } catch { return false }
