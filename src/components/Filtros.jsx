@@ -6,19 +6,17 @@ export const FAIXAS = [
   ['250-99999', 'Acima de R$ 250'],
 ]
 
-// Abas de categoria + menus de numeração, marca e preço
+// Abas de categoria + busca e menus de marca e preço. A numeração fica em MeuNumero.
 export default function Filtros({ produtos, filtro, setFiltro, total }) {
   const [aberto, setAberto] = useState(null)
   const caixa = useRef(null)
 
   const categorias = ['Todas', ...new Set(produtos.map((p) => p.categoria).filter(Boolean))]
   const grupos = [
-    { k: 'tam', nome: 'Numeração', tipo: 'num', rot: (v) => `Nº ${v}`,
-      ops: [...new Set(produtos.flatMap((p) => p.tamanhos))].sort((a, b) => a - b).map((t) => [String(t), t]) },
-    { k: 'marca', nome: 'Marca', tipo: 'lista', rot: (v) => v,
+    { k: 'marca', nome: 'Marca', rot: (v) => v,
       ops: [...new Set(produtos.map((p) => p.marca).filter(Boolean))].sort().map((m) => [m, m]),
       conta: (v) => produtos.filter((p) => p.marca === v).length },
-    { k: 'preco', nome: 'Preço', tipo: 'lista', rot: (v) => FAIXAS.find((f) => f[0] === v)?.[1], ops: FAIXAS },
+    { k: 'preco', nome: 'Preço', rot: (v) => FAIXAS.find((f) => f[0] === v)?.[1], ops: FAIXAS },
   ]
 
   useEffect(() => {
@@ -44,6 +42,8 @@ export default function Filtros({ produtos, filtro, setFiltro, total }) {
           ))}
         </nav>
         <div className="triggers" ref={caixa}>
+          <input className="busca-loja" type="search" placeholder="Buscar" aria-label="Buscar por nome ou marca"
+            value={filtro.busca} onChange={(e) => set('busca', e.target.value)} />
           {grupos.map((g) => {
             const v = filtro[g.k]
             const open = aberto === g.k
@@ -56,9 +56,9 @@ export default function Filtros({ produtos, filtro, setFiltro, total }) {
                 {open && (
                   <div className="pop" role="dialog" aria-label={g.nome}>
                     <h4>{g.nome}</h4>
-                    <div className={`opts${g.tipo === 'lista' ? ' lista' : ''}`}>
+                    <div className="opts lista">
                       {g.ops.map(([val, txt]) => (
-                        <button key={val} type="button" className={`opt${g.tipo === 'num' ? ' num' : ''}`}
+                        <button key={val} type="button" className="opt"
                           aria-pressed={v === val} onClick={() => set(g.k, v === val ? '' : val)}>
                           {txt}{g.conta && <small>{g.conta(val)}</small>}
                         </button>
@@ -82,8 +82,8 @@ export default function Filtros({ produtos, filtro, setFiltro, total }) {
 }
 
 export function FiltrosAplicados({ filtro, setFiltro }) {
-  const rot = { tam: (v) => `Nº ${v}`, marca: (v) => v, preco: (v) => FAIXAS.find((f) => f[0] === v)?.[1] }
-  const ativos = ['tam', 'marca', 'preco'].filter((k) => filtro[k])
+  const rot = { marca: (v) => v, preco: (v) => FAIXAS.find((f) => f[0] === v)?.[1] }
+  const ativos = ['marca', 'preco'].filter((k) => filtro[k])
   if (!ativos.length) return null
   return (
     <div className="aplicados">
@@ -94,7 +94,7 @@ export function FiltrosAplicados({ filtro, setFiltro }) {
         </button>
       ))}
       {ativos.length > 1 && (
-        <button type="button" className="lnk" onClick={() => setFiltro((f) => ({ ...f, tam: '', marca: '', preco: '' }))}>
+        <button type="button" className="lnk" onClick={() => setFiltro((f) => ({ ...f, marca: '', preco: '' }))}>
           Limpar tudo
         </button>
       )}

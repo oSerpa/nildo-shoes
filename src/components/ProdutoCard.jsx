@@ -1,14 +1,18 @@
 import Carrossel from './Carrossel'
 import Etiqueta from './Etiqueta'
+import ZapIcone from './ZapIcone'
 import { brl, desconto, faixaNumeracao, linkWhatsApp, precoFinal } from '../lib/format'
 
-const ZapIcone = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" /></svg>
-)
-export { ZapIcone }
-
-export default function ProdutoCard({ p, onAbrir }) {
+export default function ProdutoCard({ p, meuNumero, naLista, onAbrir, onAdicionar, onVerLista }) {
   const parar = (e) => e.stopPropagation()
+  const serve = p.tamanhos.includes(meuNumero)
+  // sem número escolhido, abre o anúncio pra pessoa escolher
+  const lista = (e) => {
+    e.stopPropagation()
+    if (naLista) onVerLista()
+    else if (serve) onAdicionar(p, meuNumero)
+    else onAbrir(p)
+  }
   return (
     <article
       className="card"
@@ -21,14 +25,21 @@ export default function ProdutoCard({ p, onAbrir }) {
         {p.preco_promocional != null && <span className="off">-{desconto(p)}%</span>}
       </Carrossel>
       <div className="card-body">
-        <div className="marca">{p.marca}</div>
         <h3 className="nome">{p.nome}</h3>
+        <div className="sub">{p.marca}<span>{faixaNumeracao(p.tamanhos)}</span></div>
         <div className="preco"><Etiqueta p={p} /></div>
-        <div className="tams">{faixaNumeracao(p.tamanhos)}</div>
-        <a className="card-zap" href={linkWhatsApp(p)} target="_blank" rel="noopener noreferrer"
-           onClick={parar} onKeyDown={parar} aria-label={`Enviar mensagem sobre ${p.nome} no WhatsApp`}>
-          <ZapIcone />Enviar mensagem
-        </a>
+        <div className="card-acoes" onKeyDown={parar}>
+          {p.tamanhos.length > 0 && (
+            <button type="button" className={`card-lista${naLista ? ' on' : ''}`} onClick={lista}
+              aria-label={naLista ? `${p.nome} está na lista. Ver lista` : `Pôr ${p.nome} na lista${serve ? `, número ${meuNumero}` : ''}`}>
+              {naLista ? 'Na lista' : serve ? `Quero o ${meuNumero}` : 'Pôr na lista'}
+            </button>
+          )}
+          <a className="card-zap" href={linkWhatsApp(p, serve ? meuNumero : undefined)} target="_blank" rel="noopener noreferrer"
+             onClick={parar} aria-label={`Enviar mensagem sobre ${p.nome} no WhatsApp`} title="Enviar mensagem">
+            <ZapIcone />
+          </a>
+        </div>
       </div>
     </article>
   )
