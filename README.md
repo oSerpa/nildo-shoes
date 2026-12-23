@@ -2,8 +2,8 @@
 
 Vitrine de calçados com pedido pelo WhatsApp e painel para os administradores publicarem os anúncios.
 
-- **Vitrine** (`/`): promoções, filtros por categoria, numeração, marca e preço, carrossel de fotos e botão que abre o WhatsApp com o pedido escrito.
-- **Painel** (`/admin`): login, criar, editar, pausar e excluir anúncios, com envio de fotos.
+- **Vitrine** (`/`): o cliente escolhe o número que calça e a loja lembra e mostra só o que serve. Tem destaque de promoções, busca, filtros por categoria, marca e preço, e lista de pedido que manda vários modelos numa mensagem só pelo WhatsApp.
+- **Painel** (`/admin`): login, criar, editar, pausar e excluir anúncios, com envio de fotos. Tocar numa numeração da lista marca como esgotada.
 
 Feito com React + Vite, Supabase (banco, login e fotos) e hospedagem na Vercel.
 

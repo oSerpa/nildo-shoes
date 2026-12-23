@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, normalizar, SELECT_PRODUTO } from '../lib/supabase'
-import { brl, faixaNumeracao } from '../lib/format'
+import { brl } from '../lib/format'
 import { BUCKET_FOTOS } from '../config'
 import Logo from '../components/Logo'
 import FormAnuncio from './FormAnuncio'
@@ -23,6 +23,8 @@ export default function Painel({ email }) {
   const [toast, setToast] = useState('')
   const [compartilhando, setCompartilhando] = useState(null)
   const [erro, setErro] = useState('')
+  const [grade, setGrade] = useState({})         // numerações de cada anúncio ao abrir o painel, pra dar pra desfazer o esgotado
+  const [salvandoNum, setSalvandoNum] = useState(null)
 
   const fecharCompartilhar = useCallback(() => setCompartilhando(null), [])
   const avisar = (t) => { setToast(t); setTimeout(() => setToast(''), 2600) }
@@ -41,7 +43,9 @@ export default function Painel({ email }) {
         : `Não foi possível carregar os anúncios: ${falha.message}`)
       return
     }
-    setItens(p.data.map(normalizar)); setCategorias(c.data); setMarcas(m.data); setErro('')
+    const lidos = p.data.map(normalizar)
+    setGrade(Object.fromEntries(lidos.map((i) => [i.id, i.tamanhos])))
+    setItens(lidos); setCategorias(c.data); setMarcas(m.data); setErro('')
   }, [])
 
   useEffect(() => { carregar() }, [carregar])
@@ -51,6 +55,18 @@ export default function Painel({ email }) {
     if (error) return avisar('Não foi possível alterar. Tente de novo.')
     setItens((xs) => xs.map((x) => (x.id === i.id ? { ...x, ativo: !i.ativo } : x)))
     avisar(i.ativo ? 'Anúncio pausado' : 'Anúncio no ar')
+  }
+
+  // um toque na numeração marca como esgotada (sai do site); outro toque devolve
+  async function alternarNumero(i, n) {
+    const tinha = i.tamanhos.includes(n)
+    const tamanhos = tinha ? i.tamanhos.filter((t) => t !== n) : [...i.tamanhos, n].sort((a, b) => a - b)
+    setSalvandoNum(i.id)
+    const { error } = await supabase.from('produtos').update({ tamanhos }).eq('id', i.id)
+    setSalvandoNum(null)
+    if (error) return avisar('Não foi possível alterar. Tente de novo.')
+    setItens((xs) => xs.map((x) => (x.id === i.id ? { ...x, tamanhos } : x)))
+    avisar(tinha ? `Nº ${n} esgotado` : `Nº ${n} disponível`)
   }
 
   async function excluir(i) {
@@ -85,6 +101,7 @@ export default function Painel({ email }) {
             <option value="">Todos</option><option value="on">No ar</option><option value="off">Pausados</option><option value="promo">Em promoção</option>
           </select>
         </div>
+        {itens?.length > 0 && <p className="dica dica-grade">Vendeu o último par? Toque no número pra marcar como esgotado. Outro toque devolve.</p>}
         <div className="lista">
           {erro && <div className="vazio">{erro}</div>}
           {!erro && !itens && <div className="carregando">Carregando anúncios...</div>}
@@ -92,13 +109,20 @@ export default function Painel({ email }) {
           {vis.map((i) => (
             <div key={i.id} className={`item${i.ativo ? '' : ' pausado'}`}>
               <img className="thumb" src={i.fotosUrl[0]} alt="" />
-              <div className="info"><strong>{i.nome}</strong><small>{i.marca} · {i.categoria} · {faixaNumeracao(i.tamanhos)}</small></div>
+              <div className="info"><strong>{i.nome}</strong><small>{i.marca} · {i.categoria}</small></div>
               <div className="precos">{i.preco_promocional != null ? <><s>{brl(i.preco)}</s><span className="promo">{brl(i.preco_promocional)}</span></> : brl(i.preco)}</div>
               <div className="acoes">
                 <button className={`status ${i.ativo ? 'st-on' : 'st-off'}`} type="button" onClick={() => alternar(i)}>{i.ativo ? 'No ar' : 'Pausado'}</button>
                 <button className="ico" type="button" aria-label={`Compartilhar ${i.nome}`} title="Compartilhar" onClick={() => setCompartilhando(i)}>{I.share}</button>
                 <button className="ico" type="button" aria-label={`Editar ${i.nome}`} onClick={() => setEditando(i)}>{I.edit}</button>
                 <button className="ico" type="button" aria-label={`Excluir ${i.nome}`} onClick={() => setConfirmando(i.id)}>{I.del}</button>
+              </div>
+              <div className="grade" role="group" aria-label={`Numerações de ${i.nome}`}>
+                {(grade[i.id] ?? i.tamanhos).map((n) => (
+                  <button key={n} type="button" aria-pressed={i.tamanhos.includes(n)} disabled={salvandoNum === i.id}
+                    title={i.tamanhos.includes(n) ? 'Marcar como esgotado' : 'Marcar como disponível'} onClick={() => alternarNumero(i, n)}>{n}</button>
+                ))}
+                {!i.tamanhos.length && <span className="dica">Tudo esgotado</span>}
               </div>
               {confirmando === i.id && (
                 <div className="confirma"><span>Excluir "{i.nome}"? As fotos também serão apagadas.</span>
