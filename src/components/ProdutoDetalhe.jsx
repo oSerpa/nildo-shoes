@@ -1,25 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Carrossel from './Carrossel'
 import Etiqueta from './Etiqueta'
-import { ZapIcone } from './ProdutoCard'
+import ZapIcone from './ZapIcone'
+import { useModal } from '../lib/useModal'
 import { desconto, linkWhatsApp, parcela, precoFinal } from '../lib/format'
 
-export default function ProdutoDetalhe({ p, onFechar }) {
-  const [num, setNum] = useState(null)
-  const fechar = useRef(null)
-
-  useEffect(() => {
-    const anterior = document.activeElement
-    fechar.current?.focus()
-    const esc = (e) => e.key === 'Escape' && onFechar()
-    document.addEventListener('keydown', esc)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', esc)
-      document.body.style.overflow = ''
-      anterior?.focus?.()
-    }
-  }, [onFechar])
+export default function ProdutoDetalhe({ p, meuNumero, estaNaLista, onAdicionar, onVerLista, onFechar }) {
+  const [num, setNum] = useState(p.tamanhos.includes(meuNumero) ? meuNumero : null)
+  const fechar = useModal(onFechar)
+  const esgotado = !p.tamanhos.length
+  const naLista = num != null && estaNaLista(p.id, num)
 
   return (
     <div className="backdrop" onClick={(e) => e.target === e.currentTarget && onFechar()}>
@@ -40,20 +30,30 @@ export default function ProdutoDetalhe({ p, onFechar }) {
             {parcela(precoFinal(p)) && <small>{parcela(precoFinal(p))}</small>}
           </div>
           {p.descricao && <p className="desc">{p.descricao}</p>}
-          <div>
-            <div className="lbl">Escolha a numeração</div>
-            <div className="sizes">
-              {p.tamanhos.map((t) => (
-                <button key={t} className="size" type="button" aria-pressed={num === t} onClick={() => setNum(t)}>{t}</button>
-              ))}
+          {!esgotado && (
+            <div>
+              <div className="lbl">Escolha a numeração</div>
+              <div className="sizes">
+                {p.tamanhos.map((t) => (
+                  <button key={t} className="size" type="button" aria-pressed={num === t} onClick={() => setNum(t)}>{t}</button>
+                ))}
+              </div>
             </div>
+          )}
+          <div className="det-acoes">
+            <a className="zap" target="_blank" rel="noopener noreferrer"
+               href={num || esgotado ? linkWhatsApp(p, num ?? undefined) : undefined} aria-disabled={!num && !esgotado}>
+              <ZapIcone />{esgotado ? 'Perguntar no WhatsApp' : 'Pedir pelo WhatsApp'}
+            </a>
+            {!esgotado && (
+              <button type="button" className="por-lista" disabled={!num} onClick={() => (naLista ? onVerLista() : onAdicionar(p, num))}>
+                {naLista ? 'Ver minha lista' : 'Pôr na lista e continuar olhando'}
+              </button>
+            )}
           </div>
-          <a className="zap" target="_blank" rel="noopener noreferrer"
-             href={num ? linkWhatsApp(p, num) : undefined} aria-disabled={!num}>
-            <ZapIcone />Pedir pelo WhatsApp
-          </a>
           <div className="note">
-            {num ? `Abre o WhatsApp com o pedido do número ${num} já escrito.` : 'Escolha a numeração pra liberar o pedido.'}
+            {esgotado ? 'Sem numeração disponível agora. Pergunte se vai chegar mais.'
+              : num ? `Abre o WhatsApp com o pedido do número ${num} já escrito.` : 'Escolha a numeração pra liberar o pedido.'}
           </div>
         </div>
       </div>

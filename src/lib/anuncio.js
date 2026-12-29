@@ -1,7 +1,5 @@
-import { brl, parcela, precoFinal } from './format'
+import { brl, linkProduto, parcela, precoFinal } from './format'
 import { LOJA } from '../config'
-
-export const linkProduto = (p) => `${window.location.origin}/p/${p.id}`
 
 // Texto pronto pra legenda de Instagram, Facebook, status e grupos
 export function textoAnuncio(p) {
